@@ -1214,6 +1214,7 @@ def main():
                     print("   ws diff files:", sorted(set(jf.items()) ^ set(gf.items()))[:4], "dirs:", sorted(jd ^ (gd | parent_dirs(gf)))[:6])
     print(json.dumps({"total": res, "by_kind": by_kind}))
     print("unsupported reasons:", sorted(why.items(), key=lambda x: -x[1])[:12])
+    sys.exit(1 if res["fail"] else 0)
 
 
 if __name__ == "__main__":

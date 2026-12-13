@@ -19,7 +19,9 @@ vm:
 core:
 	cd core && NVCC=$(NVCC) ARCH=$(ARCH) ./build.sh
 
-sandbox: $(S)/libsbx_host.so $(S)/libsbx_tok_host.so $(S)/libsbx_re_host.so $(S)/libsbx_agentd.so
+sandbox: sandbox-host $(S)/libsbx_agentd.so
+
+sandbox-host: $(S)/libsbx_host.so $(S)/libsbx_tok_host.so $(S)/libsbx_re_host.so
 
 $(S)/libsbx_host.so: $(S)/sbx_host.cpp $(HDR)
 	$(CXX) -O2 -std=c++17 -fPIC -shared -o $@ $<
@@ -93,7 +95,7 @@ tokenizer:
 	mkdir -p sandbox/data
 	python sandbox/py/tok_build.py $(MODEL)/tokenizer-compat/tokenizer.json sandbox/data/qwen4.sbxt
 
-test: sandbox
+test: sandbox-host
 	./scripts/test_cpu.sh
 
 demo: sandbox-gpu $(S)/vfs_fork_bench
@@ -115,4 +117,4 @@ stack-check:
 clean:
 	rm -rf $(S)/obj; $(MAKE) -C vm clean; rm -f $(S)/*.so $(S)/sh_gpu_test $(S)/tok_gpu_test core/gcpu_core/*.so core/gcpu_core/gcpu-rdma
 
-.PHONY: all core sandbox sandbox-gpu vm stack-check gpu-tests tokenizer test demo bench-sandbox bench-scale test-core-cc clean
+.PHONY: all core sandbox sandbox-host sandbox-gpu vm stack-check gpu-tests tokenizer test demo bench-sandbox bench-scale test-core-cc clean

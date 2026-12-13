@@ -14,6 +14,7 @@ a domain allow-list; there is still no network namespace access.
 """
 import json
 import os
+import platform
 import signal
 import struct
 import subprocess
@@ -266,6 +267,9 @@ class Jail:
 
     def __init__(self, net_sock=None, limits=None, seccomp="allow"):
         """seccomp: "allow" (default, allow-list) or "deny" (the original denylist)."""
+        if platform.machine() != "x86_64":
+            raise RuntimeError("jail seccomp profile uses x86_64 syscall numbers; host is %s, where every jailed "
+                               "command would die with SIGSYS" % platform.machine())
         self.net_sock = net_sock
         self.seccomp = seccomp
         self.lim = dict(nproc=256, as_bytes=8 << 30, cpu_s=120, fsize=1 << 30, nofile=1024, wall_s=120,
