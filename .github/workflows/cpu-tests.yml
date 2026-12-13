@@ -10,5 +10,5 @@ jobs:
       options: --privileged
     steps:
       - uses: actions/checkout@v4
-      - run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ make python3 bubblewrap tree jq
+      - run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ make python3 bubblewrap tree jq xxd
       - run: make test
