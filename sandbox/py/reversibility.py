@@ -251,7 +251,7 @@ def report(sessions, min_calls=3):
     import collections
     tot, by_tool, why = collections.Counter(), collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
     worst_sess, approve_before, review_after, n_sess, n_calls_sess = collections.Counter(), 0, 0, 0, []
-    now_free_hold = 0
+    now_free_hold, before_first_now, disclosing_reads = 0, [], 0
     for s in sessions:
         if len(s["calls"]) < min_calls:
             continue
@@ -263,6 +263,7 @@ def report(sessions, min_calls=3):
             tot[k] += 1
             tool = "mcp:" + c["raw"].split("__")[1] if c["raw"].startswith("mcp__") else c["tool"]
             by_tool[tool][k] += 1
+            disclosing_reads += k == "READ" and (tool in ("webfetch", "websearch") or (tool.startswith("mcp:") and tool != "mcp:t3-code"))
             if k != "READ":
                 why[k][(r[0] if r else "?").split(":")[0][:28] if k == "WS" else (r[0] if r else "?")[:28]] += 1
         w = worst(ks)
@@ -271,6 +272,8 @@ def report(sessions, min_calls=3):
         review_after += sum(k == "NOW" for k in ks) + (1 if any(k in ("WS", "HOSTFS", "HOLD") for k in ks) else 0)
         now_free_hold += w == "HOLD"
         n_calls_sess.append(len(ks))
+        if "NOW" in ks:
+            before_first_now.append(ks.index("NOW") / len(ks))
     N = sum(tot.values())
     return {
         "sessions": n_sess, "calls": N,
@@ -279,6 +282,11 @@ def report(sessions, min_calls=3):
         "sessions_by_worst_class": {k: worst_sess[k] for k in ORDER},
         "approvals_if_approve_before_every_write": approve_before,
         "approvals_if_review_after (NOW each + one commit per session)": review_after,
+        "sessions_with_now": len(before_first_now),
+        "share_of_session_before_first_now": {q: round(sorted(before_first_now)[int(q / 100 * (len(before_first_now) - 1))], 3)
+                                              for q in (10, 25, 50, 75, 90)} if before_first_now else {},
+        "sessions_now_at_first_call": sum(x == 0 for x in before_first_now),
+        "disclosing_reads (web/mcp reads that send a query out)": disclosing_reads,
         "by_tool": {t: dict(c) for t, c in sorted(by_tool.items(), key=lambda x: -sum(x[1].values()))[:40]},
         "top_reasons": {k: why[k].most_common(25) for k in ORDER if k != "READ"},
     }
